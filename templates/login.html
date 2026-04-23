@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Premium Login</title>
+
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+
+<style>
+*{
+  margin:0;
+  padding:0;
+  box-sizing:border-box;
+  font-family:'Poppins',sans-serif;
+}
+
+body{
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:linear-gradient(135deg,#080b10,#193058);
+}
+
+.container{
+  width:350px;
+  background:rgba(255,255,255,0.1);
+  backdrop-filter:blur(15px);
+  padding:30px;
+  border-radius:15px;
+  box-shadow:0 8px 32px rgba(0,0,0,0.3);
+  text-align:center;
+  color:#fff;
+}
+
+.container h2{
+  margin-bottom:20px;
+  font-weight:600;
+}
+
+.input-box{
+  position:relative;
+  margin-bottom:20px;
+}
+
+.input-box input{
+  width:100%;
+  padding:12px;
+  border:none;
+  outline:none;
+  border-radius:8px;
+  background:rgba(255,255,255,0.2);
+  color:#fff;
+  font-size:14px;
+}
+
+.input-box input::placeholder{
+  color:#ddd;
+}
+
+button{
+  width:100%;
+  padding:12px;
+  border:none;
+  border-radius:8px;
+  background:#00c6ff;
+  background:linear-gradient(to right,#00c6ff,#0072ff);
+  color:white;
+  font-size:16px;
+  cursor:pointer;
+  transition:0.3s;
+}
+
+button:hover{
+  transform:scale(1.05);
+}
+
+.footer{
+  margin-top:15px;
+  font-size:12px;
+  color:#ccc;
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+  <h2>🚀 Welcome Back</h2>
+
+  <div class="input-box">
+    <input id="u" placeholder="Username">
+  </div>
+
+  <div class="input-box">
+    <input id="p" type="password" placeholder="Password">
+  </div>
+
+  <button onclick="login()">Login</button>
+  <p style="margin-top:10px;">
+  <a href="/forgot" style="color:#ccc; text-decoration:none;">
+    Forgot Password?
+  </a>
+  </p>
+  <div class="footer">Secure Login System</div>
+</div>
+
+<script>
+async function login(){
+  const res = await fetch("/login", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      username: u.value,
+      password: p.value
+    })
+  });
+
+  const data = await res.json();
+
+  if(data.token){
+    localStorage.setItem("token", data.token);
+    window.location.href="/dashboard";
+  } else {
+    alert("Login failed");
+  }
+}
+
+function showReset(){
+  document.getElementById("resetBox").style.display = "block";
+}
+
+async function resetPassword(){
+  const res = await fetch("/forgot_password", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      username: document.getElementById("resetUser").value,
+      new_password: document.getElementById("newPass").value
+    })
+  });
+
+  const data = await res.json();
+
+  if(data.message){
+    alert("✅ Password changed successfully");
+  } else {
+    alert("❌ " + data.error);
+  }
+}
+</script>
+
+</body>
+</html>

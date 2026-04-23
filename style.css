@@ -1,0 +1,304 @@
+body{
+  margin:0;
+  font-family:Poppins,sans-serif;
+  background:#020617;
+  color:white;
+  overflow:hidden;
+}
+
+/* GRID */
+.dashboard{
+  display:grid;
+  grid-template-columns: 20% 80%;
+  height:100vh;
+  gap:10px;
+  padding:10px;
+}
+
+/* GLASS */
+.glass{
+  background: rgba(255,255,255,0.05);
+  backdrop-filter: blur(12px);
+  border-radius:12px;
+  border:1px solid rgba(255,255,255,0.1);
+}
+
+/* LEFT */
+.left{
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  padding:15px;
+}
+
+.top-section{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+/* RIGHT PANEL */
+.right-panel{
+  display:flex;
+  flex-direction:column;
+  gap:10px;
+}
+
+/* TOP */
+.top-stats{
+  display:flex;
+  gap:10px;
+  padding:10px;
+}
+
+.stat-box{
+  flex:1;
+  padding:10px;
+}
+
+/* MIDDLE */
+.middle{
+  display:grid;
+  grid-template-columns: 60% 40%;
+  gap:10px;
+  flex:1;
+}
+
+.viewer, .chart{
+  display:flex;
+  justify-content:flex-start;
+  align-items:center;
+}
+
+.preview{
+  max-width:100%;
+  max-height:100%;
+}
+
+/* BOTTOM */
+.bottom{
+  padding:10px;
+}
+
+/* BUTTONS */
+button{
+  padding:10px;
+  border:none;
+  border-radius:8px;
+  background:#22c55e;
+  color:white;
+}
+
+.logout{
+  background:#ef4444;
+}
+
+/* TABS */
+.tabs{
+  display:flex;
+  gap:5px;
+}
+
+.tab-btn{
+  flex:1;
+  background:#1e293b;
+}
+
+.tab-btn.active{
+  background:#3b82f6;
+}
+/* COUNTS ROW */
+.counts-row{
+  display:flex;
+  flex-wrap:wrap;
+  justify-content:flex-start; /* aligns nicely */
+  gap:12px;
+  margin-top:5px;
+}
+
+/* EACH ITEM */
+.count-item{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+
+  background: rgba(255,255,255,0.06);
+  padding:8px 12px;
+  border-radius:10px;
+
+  min-width:70px;   /* ✅ ensures proper size */
+  min-height:50px;  /* ✅ keeps uniform height */
+}
+
+/* LABEL */
+.count-item .label{
+  font-size:11px;
+  color:#94a3b8;
+  text-transform:capitalize;
+}
+
+/* VALUE */
+.count-item .value{
+  font-size:18px;
+  font-weight:bold;
+}
+
+/* each item */
+.count-item{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+
+  background: rgba(255,255,255,0.06);
+  padding:6px 10px;
+  border-radius:8px;
+  min-width:60px;
+}
+
+/* label */
+.count-item .label{
+  font-size:11px;
+  color:#94a3b8;
+}
+
+/* value */
+.count-item .value{
+  font-size:16px;
+  font-weight:bold;
+}
+
+/* 🔹 MAKE TOP SECTION COMPACT */
+.top-stats{
+  padding:6px !important;
+}
+
+.stat-box{
+  padding:6px !important;
+}
+/* Upload Box */
+.glass-upload {
+  margin: 15px 0;
+}
+
+.upload-box {
+  display: block;
+  padding: 25px;
+  border: 2px dashed rgba(255,255,255,0.3);
+  border-radius: 15px;
+  text-align: center;
+  cursor: pointer;
+  transition: 0.3s;
+  backdrop-filter: blur(10px);
+}
+
+.upload-box:hover {
+  border-color: #00f5ff;
+  transform: scale(1.02);
+}
+
+.upload-content .icon {
+  font-size: 28px;
+  margin-bottom: 10px;
+}
+
+.upload-content p {
+  font-size: 14px;
+  margin: 5px 0;
+}
+
+.upload-content small {
+  font-size: 12px;
+  color: #aaa;
+}
+
+/* Upload Button */
+.upload-btn {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border-radius: 10px;
+  border: none;
+  cursor: pointer;
+  font-weight: bold;
+  transition: 0.3s;
+}
+
+.upload-btn:hover {
+  transform: scale(1.05);
+}
+/* Wrapper */
+.upload-wrapper {
+  margin: 20px 0;
+}
+
+/* Drop Area */
+.drop-area {
+  border: 2px dashed rgba(255,255,255,0.2);
+  border-radius: 18px;
+  padding: 30px;
+  text-align: center;
+  cursor: pointer;
+  transition: 0.3s ease;
+  position: relative;
+}
+
+.drop-area:hover {
+  border-color: #00f5ff;
+  background: rgba(0,255,255,0.05);
+}
+
+/* Drag active */
+.drop-area.dragover {
+  border-color: #00f5ff;
+  background: rgba(0,255,255,0.1);
+  transform: scale(1.02);
+}
+
+/* Content */
+.upload-inner h3 {
+  margin: 10px 0;
+  font-weight: 500;
+}
+
+.upload-inner p {
+  font-size: 13px;
+  color: #aaa;
+}
+
+.browse {
+  color: #00f5ff;
+  cursor: pointer;
+}
+
+/* Icon */
+.upload-icon {
+  font-size: 40px;
+}
+
+/* Preview */
+#preview {
+  margin-top: 15px;
+}
+
+#preview img {
+  max-width: 120px;
+  border-radius: 10px;
+  margin-top: 10px;
+}
+
+/* Upload Button */
+.upload-btn {
+  width: 100%;
+  margin-top: 15px;
+  padding: 12px;
+  border-radius: 12px;
+  border: none;
+  font-weight: bold;
+  cursor: pointer;
+  transition: 0.3s;
+}
+
+.upload-btn:hover {
+  transform: scale(1.05);
+}

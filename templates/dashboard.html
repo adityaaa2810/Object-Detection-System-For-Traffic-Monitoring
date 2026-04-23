@@ -1,0 +1,344 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>TrafficVision Dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+
+<body>
+
+<div class="dashboard">
+
+  <!-- LEFT PANEL -->
+  <div class="left glass">
+
+    <div class="top-section">
+      <h1>🚦 TrafficVision</h1>
+
+      <div class="tabs">
+        <button class="tab-btn active" onclick="setMode('image', this)">🖼</button>
+        <button class="tab-btn" onclick="setMode('video', this)">🎥</button>
+      </div>
+
+     <div class="upload-wrapper glass-upload">
+
+  <div id="dropArea" class="drop-area">
+    <input type="file" id="file" hidden>
+
+    <div class="upload-inner">
+      <div class="upload-icon">☁️</div>
+      <h3>Drag & Drop your file</h3>
+      <p>or <span class="browse">browse</span></p>
+
+      <div id="preview"></div>
+    </div>
+  </div>
+
+
+
+</div>
+
+<!-- Dynamic Upload Button -->
+<button id="uploadBtn" class="upload-btn" style="display:none;"></button>
+
+      <!-- <button onclick="uploadImage()">Upload Image</button>
+      <button onclick="uploadVideo()">Upload Video</button> -->
+    </div>
+
+    <button class="logout" onclick="logout()">Logout</button>
+
+  </div>
+
+  <!-- RIGHT PANEL (MAIN DASHBOARD) -->
+  <div class="right-panel">
+
+    <!-- TOP STATS -->
+    <div class="top-stats glass">
+      <div id="densityBox" class="stat-box"></div>
+      <div id="counts" class="stat-box"></div>
+    </div>
+
+    <!-- MIDDLE CONTENT -->
+    <div class="middle">
+
+      <!-- VIDEO / IMAGE -->
+      <div class="viewer glass">
+        <img id="img" class="preview" style="display:none;">
+        <img id="stream" class="preview" style="display:none;">
+      </div>
+
+      <!-- CHART -->
+      <div class="chart glass">
+        <canvas id="trafficChart"></canvas>
+      </div>
+
+    </div>
+
+    <!-- BOTTOM PROGRESS -->
+    <div class="bottom glass">
+      <progress id="progressBar" value="0" max="100"></progress>
+      <span id="progressText">0%</span>
+    </div>
+
+  </div>
+
+</div>
+
+<script>
+const token = localStorage.getItem("token");
+if(!token) location.href="/";
+
+let mode = "image";
+let interval = null;
+
+// CHART DATA
+let chart;
+let labels = [], car = [], bus = [], truck = [], moto = [];
+
+// ELEMENTS
+const dropArea = document.getElementById("dropArea");
+const fileInput = document.getElementById("file");
+const uploadBtn = document.getElementById("uploadBtn");
+const preview = document.getElementById("preview");
+
+// MODE SWITCH
+function setMode(m, el){
+  mode = m;
+  document.querySelectorAll(".tab-btn").forEach(b=>b.classList.remove("active"));
+  el.classList.add("active");
+
+  fileInput.accept = mode === "image" ? "image/*" : "video/*";
+}
+
+// CLEAR EVERYTHING
+function clearUI(){
+  document.getElementById("img").style.display = "none";
+  document.getElementById("img").src = "";
+
+  document.getElementById("stream").style.display = "none";
+  document.getElementById("stream").src = "";
+
+  document.getElementById("counts").innerHTML = "";
+  document.getElementById("densityBox").innerHTML = "";
+
+  document.getElementById("progressBar").value = 0;
+  document.getElementById("progressText").innerText = "0%";
+
+  preview.innerHTML = "";
+
+  if(interval){
+    clearInterval(interval);
+    interval = null;
+  }
+
+  labels = [];
+  car = [];
+  bus = [];
+  truck = [];
+  moto = [];
+
+  if(chart){
+    chart.destroy();
+    chart = null;
+  }
+}
+
+// INIT CHART
+function initChart(type="line"){
+  if(chart) chart.destroy();
+
+  chart = new Chart(document.getElementById("trafficChart"),{
+    type:type,
+    data:{ labels:[], datasets:[] },
+    options:{ responsive:true, animation:false }
+  });
+}
+
+// IMAGE UPLOAD
+async function uploadImage(){
+  clearUI();
+  initChart("bar");
+
+  const file = fileInput.files[0];
+  if(!file) return;
+
+  const form = new FormData();
+  form.append("file", file);
+
+  const res = await fetch("/upload_image", {
+    method:"POST",
+    headers:{ "Authorization":"Bearer "+token },
+    body: form
+  });
+
+  const data = await res.json();
+
+  const img = document.getElementById("img");
+  img.style.display="block";
+  img.src = data.file + "?t=" + Date.now();
+
+  showCounts(data.counts);
+  updateDensity(data.density);
+  updateChart(data);
+}
+
+// VIDEO UPLOAD
+async function uploadVideo(){
+  clearUI();
+  initChart("line");
+
+  const file = fileInput.files[0];
+  if(!file) return;
+
+  const form = new FormData();
+  form.append("file", file);
+
+  await fetch("/upload_video", {
+    method:"POST",
+    headers:{ "Authorization":"Bearer "+token },
+    body: form
+  });
+
+  const stream = document.getElementById("stream");
+  stream.style.display="block";
+  stream.src = "/video_stream?t=" + Date.now();
+
+  interval = setInterval(updateLiveData, 1000);
+}
+
+// LIVE DATA
+async function updateLiveData(){
+  const res = await fetch("/live_data");
+  const data = await res.json();
+
+  showCounts(data.counts);
+  updateDensity(data.density);
+
+  document.getElementById("progressBar").value = data.progress;
+  document.getElementById("progressText").innerText = data.progress + "%";
+
+  updateChart(data);
+}
+
+// UPDATE CHART
+function updateChart(data){
+  if(mode === "image"){
+    chart.data.labels = Object.keys(data.counts);
+    chart.data.datasets = [{
+      label: "Vehicles",
+      data: Object.values(data.counts),
+      backgroundColor: ["#3498db","#f39c12","#2ecc71","#e74c3c"]
+    }];
+  } else {
+    labels.push(new Date().toLocaleTimeString());
+
+    car.push(data.counts.car||0);
+    bus.push(data.counts.bus||0);
+    truck.push(data.counts.truck||0);
+    moto.push(data.counts.motorcycle||0);
+
+    if(labels.length>10){
+      labels.shift(); car.shift(); bus.shift(); truck.shift(); moto.shift();
+    }
+
+    chart.data.labels = labels;
+    chart.data.datasets = [
+      {label:"Car", data:car},
+      {label:"Bus", data:bus},
+      {label:"Truck", data:truck},
+      {label:"Motorcycle", data:moto}
+    ];
+  }
+  chart.update();
+}
+
+// COUNTS
+function showCounts(c){
+  let html = "<h3>Counts</h3><div class='counts-row'>";
+  if(Object.keys(c).length === 0){
+    html += "<p>No objects</p>";
+  } else {
+    for(let k in c){
+      html += `<div class="count-item">
+        <span class="label">${k}</span>
+        <span class="value">${c[k]}</span>
+      </div>`;
+    }
+  }
+  html += "</div>";
+  document.getElementById("counts").innerHTML = html;
+}
+
+// DENSITY
+function updateDensity(d){
+  let color = d==="High"?"red":d==="Medium"?"orange":"lime";
+  document.getElementById("densityBox").innerHTML =
+    `<h3>Density</h3><p style="color:${color}">${d}</p>`;
+}
+
+// DRAG & DROP
+dropArea.addEventListener("click", ()=> fileInput.click());
+
+dropArea.addEventListener("dragover", e=>{
+  e.preventDefault();
+  dropArea.classList.add("dragover");
+});
+
+dropArea.addEventListener("dragleave", ()=>{
+  dropArea.classList.remove("dragover");
+});
+
+dropArea.addEventListener("drop", e=>{
+  e.preventDefault();
+  dropArea.classList.remove("dragover");
+
+  fileInput.files = e.dataTransfer.files;
+  handleFile(e.dataTransfer.files[0]);
+});
+
+// FILE SELECT
+fileInput.addEventListener("change", ()=>{
+  handleFile(fileInput.files[0]);
+});
+
+// HANDLE FILE
+function handleFile(file){
+  clearUI();
+  if(!file) return;
+
+  preview.innerHTML = "";
+
+  if(file.type.startsWith("image")){
+    const img = document.createElement("img");
+    img.src = URL.createObjectURL(file);
+    preview.appendChild(img);
+
+    uploadBtn.style.display = "block";
+    uploadBtn.innerText = "🖼 Upload Image";
+    uploadBtn.style.background = "#3498db";
+    uploadBtn.onclick = uploadImage;
+    mode = "image";
+
+  } else if(file.type.startsWith("video")){
+    preview.innerHTML = `<p style="color:#aaa">🎥 ${file.name}</p>`;
+
+    uploadBtn.style.display = "block";
+    uploadBtn.innerText = "🎥 Upload Video";
+    uploadBtn.style.background = "#e74c3c";
+    uploadBtn.onclick = uploadVideo;
+    mode = "video";
+  }
+}
+
+// LOGOUT
+function logout(){
+  localStorage.removeItem("token");
+  location.href="/";
+}
+
+// INIT
+initChart("line");
+</script>
+</body>
+</html>

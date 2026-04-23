@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Reset Password</title>
+
+<style>
+body{
+  height:100vh;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  background:linear-gradient(135deg,#080b10,#193058);
+  font-family:Arial;
+}
+
+.box{
+  background:rgba(255,255,255,0.1);
+  padding:30px;
+  border-radius:12px;
+  text-align:center;
+  color:white;
+  width:300px;
+}
+
+input{
+  width:100%;
+  padding:10px;
+  margin:10px 0;
+  border:none;
+  border-radius:6px;
+}
+
+button{
+  width:100%;
+  padding:10px;
+  background:#22c55e;
+  border:none;
+  color:white;
+  border-radius:6px;
+  cursor:pointer;
+}
+</style>
+</head>
+
+<body>
+
+<div class="box">
+  <h2>🔑 Reset Password</h2>
+
+  <input id="user" placeholder="Username">
+  <input id="pass" type="password" placeholder="New Password">
+
+  <button onclick="reset()">Reset Password</button>
+</div>
+
+<script>
+async function reset(){
+  const res = await fetch("/forgot_password", {
+    method:"POST",
+    headers:{"Content-Type":"application/json"},
+    body: JSON.stringify({
+      username: user.value,
+      new_password: pass.value
+    })
+  });
+
+  const data = await res.json();
+
+  if(data.message){
+    alert("✅ Password Updated");
+    window.location.href = "/";
+  } else {
+    alert("❌ " + data.error);
+  }
+}
+</script>
+
+</body>
+</html>

@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>TrafficVision Dashboard</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+
+<body>
+
+<div class="container">
+
+  <!-- Header -->
+  <div class="header">
+    <h1>🚦 TrafficVision</h1>
+  </div>
+
+  <!-- Classes -->
+  <div class="badges">
+    <span>🚶 Person</span>
+    <span>🚗 Car</span>
+    <span>🚌 Bus</span>
+    <span>🚚 Truck</span>
+    <span>🚦 Traffic Light</span>
+  </div>
+
+  <!-- Tabs -->
+  <div class="tabs">
+    <button class="tab-btn active" onclick="setMode('image', this)">🖼 Image</button>
+    <button class="tab-btn" onclick="setMode('video', this)">🎥 Video</button>
+  </div>
+
+  <!-- Drop Zone -->
+  <div class="drop-zone">
+    <p>📂 Drop file here</p>
+    <p class="sub" id="fileHint">Only images allowed</p>
+    <input type="file" id="file" accept="image/*">
+  </div>
+
+  <!-- Actions -->
+  <div class="actions">
+    <button onclick="uploadImage()">Upload Image</button>
+    <button onclick="uploadVideo()">Upload Video</button>
+  </div>
+
+  <!-- Output -->
+  <img id="img" class="preview" style="display:none;">
+  <img id="stream" class="preview" style="display:none;">
+
+  <!-- Counts -->
+  <div id="counts" class="card"></div>
+
+  <!-- Progress -->
+  <div class="progress-box">
+    <progress id="progressBar" value="0" max="100"></progress>
+    <span id="progressText">0%</span>
+  </div>
+
+  <button class="logout" onclick="logout()">Logout</button>
+
+</div>
+
+<script>
+const token = localStorage.getItem("token");
+if(!token) location.href="/";
+
+let mode = "image";
+let interval = null;
+
+// SWITCH MODE
+async function setMode(m, el){
+  mode = m;
+
+  await clearUI();
+
+  document.querySelectorAll(".tab-btn").forEach(btn=>{
+    btn.classList.remove("active");
+  });
+
+  el.classList.add("active");
+
+  const fileInput = document.getElementById("file");
+  const hint = document.getElementById("fileHint");
+
+  if(mode === "image"){
+    fileInput.accept = "image/*";
+    hint.innerText = "Only images allowed";
+  } else {
+    fileInput.accept = "video/*";
+    hint.innerText = "Only videos allowed";
+  }
+
+  fileInput.value = "";
+}
+
+// CLEAR UI
+async function clearUI(){
+  document.getElementById("img").style.display = "none";
+  document.getElementById("img").src = "";
+
+  document.getElementById("stream").style.display = "none";
+  document.getElementById("stream").src = "";
+
+  document.getElementById("counts").innerHTML = "";
+
+  document.getElementById("progressBar").value = 0;
+  document.getElementById("progressText").innerText = "0%";
+
+  if(interval){
+    clearInterval(interval);
+    interval = null;
+  }
+
+  await fetch("/reset", { method:"POST" });
+}
+
+// UPLOAD IMAGE
+async function uploadImage(){
+  await clearUI();
+
+  if(mode !== "image"){
+    return alert("Switch to Image mode");
+  }
+
+  const file = document.getElementById("file").files[0];
+  if(!file) return alert("Select file");
+
+  if(!file.type.startsWith("image/")){
+    return alert("Please select an image file");
+  }
+
+  const form = new FormData();
+  form.append("file", file);
+
+  const res = await fetch("/upload_image", {
+    method:"POST",
+    headers:{ "Authorization":"Bearer "+token },
+    body: form
+  });
+
+  const data = await res.json();
+  console.log("Image Response:", data); // DEBUG
+
+  // SHOW IMAGE
+  const img = document.getElementById("img");
+  img.style.display = "block";
+  img.src = data.file;
+
+  showCounts(data.counts);
+}
+
+// UPLOAD VIDEO
+async function uploadVideo(){
+  await clearUI();
+
+  if(mode !== "video"){
+    return alert("Switch to Video mode");
+  }
+
+  const file = document.getElementById("file").files[0];
+  if(!file) return alert("Select file");
+
+  if(!file.type.startsWith("video/")){
+    return alert("Please select a video file");
+  }
+
+  const form = new FormData();
+  form.append("file", file);
+
+  await fetch("/upload_video", {
+    method:"POST",
+    headers:{ "Authorization":"Bearer "+token },
+    body: form
+  });
+
+  const stream = document.getElementById("stream");
+  stream.style.display = "block";
+  stream.src = "/video_stream";
+
+  if(interval) clearInterval(interval);
+  interval = setInterval(updateLiveData, 1000);
+}
+
+// LIVE DATA
+async function updateLiveData(){
+  const res = await fetch("/live_data");
+  const data = await res.json();
+
+  let html = "<h3>Live Counts</h3>";
+
+  if(Object.keys(data.counts).length === 0){
+    html += "<p>No objects detected</p>";
+  } else {
+    for(let key in data.counts){
+      html += `<p>${key}: ${data.counts[key]}</p>`;
+    }
+  }
+
+  document.getElementById("counts").innerHTML = html;
+
+  document.getElementById("progressBar").value = data.progress;
+  document.getElementById("progressText").innerText = data.progress + "%";
+}
+
+// SHOW COUNTS (IMAGE)
+function showCounts(c){
+  let html = "<h3>Detected Objects</h3>";
+
+  if(Object.keys(c).length === 0){
+    html += "<p>No objects detected</p>";
+  } else {
+    for(let k in c){
+      html += `<p>${k}: ${c[k]}</p>`;
+    }
+  }
+
+  document.getElementById("counts").innerHTML = html;
+}
+
+// LOGOUT
+function logout(){
+  localStorage.removeItem("token");
+  location.href="/";
+}
+
+// ✅ FIXED: Only clear preview (NOT full reset)
+document.getElementById("file").addEventListener("change", () => {
+  document.getElementById("img").src = "";
+  document.getElementById("stream").src = "";
+});
+
+</script>
+
+</body>
+</html>
